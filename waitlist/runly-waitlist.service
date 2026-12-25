@@ -1,0 +1,31 @@
+[Unit]
+Description=RunlyServer waitlist
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=runlywait
+Group=runlywait
+EnvironmentFile=/etc/runly/waitlist.env
+ExecStart=/var/www/Runly/bin/runly-server-waitlist
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+LimitCORE=0
+MemoryMax=256M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target
