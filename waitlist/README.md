@@ -2,6 +2,23 @@
 
 This Rust service exposes a same-origin JSON endpoint at `POST /v1/waitlist`. It owns email registration, OTP verification and session management for the prelaunch queue. It does not enable product accounts, payments or inference.
 
+## Desktop releases
+
+The two public GET routes work independently of waitlist membership.
+Configure `RUNLY_DOWNLOADS_JSON` in the service environment as an array.
+It defaults to an empty array. Entries with no edition or edition `desktop`
+appear at `/v1/downloads`. Entries with edition `local` appear only at
+`/v1/downloads/local`. Both catalogs are public. Use direct HTTPS URLs
+without redirects and the SHA-256 of the final installer. Never include
+private URLs or credentials. Replace the example URL and digest before use.
+
+```json
+[{"edition":"local","version":"0.1.1","platform":"windows","architecture":"x64","url":"https://downloads.example.org/0.1.1/RunlySetup.exe","sha256":"replace with the 64 hex digits of the final file hash"}]
+```
+
+Deploy the updated service and Caddyfile together. Validate the Caddyfile,
+restart the service and check both responses before announcing a release.
+
 ## Deploy
 
 1. Build with `cargo build --release --locked` in this directory as an unprivileged user. Install the binary at `/var/www/Runly/bin/runly-server-waitlist`.

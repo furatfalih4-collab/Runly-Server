@@ -1,4 +1,5 @@
 //! RunlyServer's standalone waitlist profile. No billing DB or service role key.
+mod downloads;
 use axum::{
     extract::{DefaultBodyLimit, State},
     http::{header, HeaderMap, StatusCode},
@@ -34,6 +35,7 @@ struct Session {
 }
 
 struct App {
+    downloads: downloads::Catalog,
     http: Client,
     base: String,
     key: String,
@@ -431,6 +433,8 @@ async fn handle(
 fn router(app: Shared) -> Router {
     Router::new()
         .route("/healthz", get(|| async { "ok" }))
+        .route("/v1/downloads", get(downloads::desktop))
+        .route("/v1/downloads/local", get(downloads::local))
         .route("/v1/waitlist", post(handle))
         .layer(DefaultBodyLimit::max(16384))
         .layer(axum::middleware::from_fn(
@@ -465,6 +469,10 @@ async fn main() {
         "Invalid waitlist configuration"
     );
     let app = Arc::new(App {
+        downloads: downloads::Catalog::parse(
+            &env::var("RUNLY_DOWNLOADS_JSON").unwrap_or_else(|_| "[]".into()),
+        )
+        .expect("Invalid RUNLY_DOWNLOADS_JSON"),
         http: Client::builder()
             .redirect(reqwest::redirect::Policy::none())
             .timeout(Duration::from_secs(12))
