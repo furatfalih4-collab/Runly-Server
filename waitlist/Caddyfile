@@ -21,6 +21,10 @@ runly-ai.xyz {
             reverse_proxy 127.0.0.1:8787
         }
     }
+    @downloads path /v1/downloads /v1/downloads/local
+    handle @downloads {
+        reverse_proxy 127.0.0.1:8787
+    }
     @api path /v1 /v1/*
     handle @api {
         respond 503

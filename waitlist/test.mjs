@@ -64,10 +64,16 @@ const provider = createServer(async (req, res) => {
 provider.listen(0, "127.0.0.1");
 await once(provider, "listening");
 const origin = "http://127.0.0.1:4500";
+const desktop = {
+  platform: "windows", architecture: "x64", version: "0.1.1",
+  url: "https://example.org/RunlySetup.exe", sha256: "a".repeat(64),
+};
+const local = { ...desktop, edition: "local", url: "https://example.org/Local.exe" };
 const child = spawn(process.argv[2], [], {
   env: {
     ...process.env,
     RUNLY_ORIGIN: origin,
+    RUNLY_DOWNLOADS_JSON: JSON.stringify([desktop, local]),
     RUNLY_WAITLIST_PORT: "0",
     SUPABASE_URL: "http://127.0.0.1:" + provider.address().port,
     SUPABASE_PUBLISHABLE_KEY: "sb_publishable_fixture",
@@ -80,6 +86,12 @@ try {
   });
   const url =
     "http://" + chunk.toString().trim().split(" ").at(-1) + "/v1/waitlist";
+  for (const [path, release] of [["/v1/downloads", desktop], ["/v1/downloads/local", local]]) {
+    const response = await fetch(new URL(path, url));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.has("set-cookie"), false);
+    assert.deepEqual(await response.json(), { releases: [release] });
+  }
   let cookie = "";
   let lastCookie;
   const call = async (action, args = {}, status = 200, headers = {}) => {
